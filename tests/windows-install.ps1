@@ -17,7 +17,7 @@ if (-not $DisposableAccount -and -not $hostedWindows) {
 if ([semver]$PreviousVersion -ge [semver]$Version) { throw 'PreviousVersion must precede Version.' }
 $Installer = (Get-Item -LiteralPath $Installer).FullName
 $PreviousInstaller = (Get-Item -LiteralPath $PreviousInstaller).FullName
-$node = (Get-Command node.exe -CommandType Application).Source
+$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $testDriver = Join-Path $PSScriptRoot 'windows-renderer.mjs'
 
 function Find-Registrations([string] $Hive) {
