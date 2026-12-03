@@ -1,0 +1,40 @@
+appId: io.github.hant1anzun.softregstudio
+productName: SoftReg Studio
+directories:
+  output: release
+asar: true
+# Matches electron@45.6.0/checksums.json. Cached builds can verify the ZIP offline.
+electronDownload:
+  checksums:
+    electron-v45.6.0-win32-x64.zip: db3d574a51ccedc5b113002b364a9f5d89def2764dc42f9c3bbcf4fb49759ce9
+files:
+  - dist/**/*
+  - desktop/*.cjs
+extraResources:
+  - from: .runtime/python
+    to: python
+  - from: engine
+    to: engine
+    filter: ["**/*", "!**/__pycache__/**", "!**/*.pyc"]
+  - from: .agents/skills/software-copyright-materials
+    to: .agents/skills/software-copyright-materials
+    filter: ["**/*", "!**/__pycache__/**", "!**/*.pyc"]
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+afterPack: ./scripts/windows-after-pack.cjs
+toolsets:
+  nsis: "1.2.1"
+  winCodeSign: "1.1.0"
+win:
+  icon: assets/studio.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: SoftReg-Studio-${version}-win-x64.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  packElevateHelper: false
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+  differentialPackage: false

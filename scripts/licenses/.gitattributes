@@ -1,0 +1,2 @@
+node-v*.txt text eol=lf whitespace=-space-before-tab
+nsis/*.txt -text whitespace=-trailing-space,-space-before-tab

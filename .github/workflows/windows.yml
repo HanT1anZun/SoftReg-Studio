@@ -1,0 +1,116 @@
+name: Windows x64 installer
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Restore locked dependencies
+        run: npm ci
+      - name: Read application version
+        id: version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Restore official CPython archive
+        uses: actions/cache@v4
+        with:
+          path: .runtime/cache
+          key: cpython-embed-x64-${{ hashFiles('scripts/prepare-runtime.mjs') }}
+      - name: Build renderer, prepare runtime and create NSIS installer
+        run: npm run package:win
+      - name: Run project and Windows tests against the restored runtime
+        run: npm test
+      - name: Run material adapter regression tests
+        run: python -B -m unittest discover -s tests -p "material*.py"
+      - name: Build older installer for upgrade fixture
+        run: |
+          npx --no-install electron-builder --win nsis --x64 --publish never --config.extraMetadata.version=0.0.1 --config.directories.output=release/baseline
+      - name: Prepare corresponding source, notes and SHA-256 manifest
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            node scripts/release-windows.mjs --tag $env:GITHUB_REF_NAME
+          } else {
+            node scripts/release-windows.mjs
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: .runtime/release-assets/*
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-fixture
+          path: release/baseline/SoftReg-Studio-0.0.1-win-x64.exe
+          compression-level: 0
+          if-no-files-found: error
+
+  install:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      STUDIO_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-candidate
+          path: release/verified
+      - uses: actions/download-artifact@v4
+        with:
+          name: upgrade-fixture
+          path: release/baseline
+      - name: Verify transferred files and installed application on a fresh runner
+        run: |
+          Start-Transcript -Path release/windows-acceptance.log
+          try {
+            $directory = 'release/verified'
+            foreach ($line in Get-Content "$directory/SHA256SUMS") {
+              if ($line -notmatch '^([a-f0-9]{64})  ([^/\\]+)$') { throw "Invalid manifest entry: $line" }
+              $expected, $file = $Matches[1], $Matches[2]
+              if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $directory $file)).Hash -ne $expected) {
+                throw "SHA-256 mismatch for $file"
+              }
+            }
+            & ./tests/windows-install.ps1 -Installer "$directory/SoftReg-Studio-$env:STUDIO_VERSION-win-x64.exe" -Version $env:STUDIO_VERSION -PreviousInstaller 'release/baseline/SoftReg-Studio-0.0.1-win-x64.exe' -PreviousVersion '0.0.1'
+            "Passed on Windows Server 2022 x64: clean per-user install, upgrade from the same-source 0.0.1 fixture, app launch, embedded engine, uninstall and settings recovery." >> $env:GITHUB_STEP_SUMMARY
+          } finally {
+            Stop-Transcript
+          }
+      - name: Save installer acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-acceptance-log
+          path: release/windows-acceptance.log
+          if-no-files-found: warn
+      - name: Deliver verified release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoftReg-Studio-${{ needs.build.outputs.version }}-Windows-x64
+          path: release/verified/*
+          compression-level: 0
+          if-no-files-found: error
