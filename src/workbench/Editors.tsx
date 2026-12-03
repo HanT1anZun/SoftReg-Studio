@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Draft, ProjectView, Stage, ViewId } from './types';
+import { matchCodeRecommendations } from './codeRecommendations';
 import './editors.css';
 
 export const BASIC_FIELDS = ['软件全称', '软件简称', '版本号', '软件分类', '开发完成日期', '著作权人'];
@@ -389,6 +390,8 @@ function Code({ project, draft, onChange, onSave, onConfirm }: EditorProps) {
   const [page, setPage] = useState(0);
   const selected = useMemo(() => new Set(draft.selectedFiles), [draft.selectedFiles]);
   const byPath = useMemo(() => new Map(project.files.map(file => [file.path, file])), [project.files]);
+  const rawRecommendations = draft.business?.code_recommendations;
+  const recommendations = useMemo(() => matchCodeRecommendations(rawRecommendations, byPath), [rawRecommendations, byPath]);
   const selectedOptions = useMemo(() => draft.selectedFiles.map(path => ({ path, lines: byPath.get(path)?.lines })), [draft.selectedFiles, byPath]);
   const matching = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -411,6 +414,18 @@ function Code({ project, draft, onChange, onSave, onConfirm }: EditorProps) {
     onChange({ selectedFiles: next });
   };
   return <Sheet title="项目源文件" aside={<span className="sr-editor-status">{project.files.length} 个候选文件</span>}>
+    <section className="sr-code-recommendations" aria-label="模型选材建议">
+      <h4>模型选材建议</h4>
+      {recommendations.size ? <ul>{Array.from(recommendations, ([path, reason]) =>
+        <li key={path}>
+          <div><code>{path}</code><p>{reason}</p></div>
+          <button type="button" className="sr-button" disabled={selected.has(path)} aria-description={path}
+            onClick={() => onChange({ selectedFiles: [...draft.selectedFiles, path] })}>
+            {selected.has(path) ? '已选用' : '采用建议'}
+          </button>
+        </li>)}</ul> :
+        <p>暂无与候选源码匹配的建议。可在基础信息中选择源码证据进行分析，也可直接勾选文件。</p>}
+    </section>
     <div className="sr-editor-sheet-body sr-editor-code-bar">
       <label className="sr-editor-field sr-editor-density">
         <span>每页选材行数</span>
