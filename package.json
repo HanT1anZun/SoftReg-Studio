@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "start": "npm run build && electron .",
-    "test": "node --test",
+    "test": "node --test \"tests/*.test.cjs\" \"tests/*.test.mjs\" \"src/workbench/*.test.mjs\"",
     "runtime": "node scripts/prepare-runtime.mjs",
     "package:win": "npm run build && npm run runtime && electron-builder --win nsis --x64 --publish never"
   },
@@ -23,6 +23,7 @@
     "@types/react-dom": "19.3.0",
     "electron": "45.6.0",
     "electron-builder": "26.18.0",
+    "playwright-core": "1.65.2",
     "typescript": "5.9.3",
     "vite": "8.4.1"
   }
