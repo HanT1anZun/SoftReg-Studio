@@ -1,0 +1,29 @@
+{
+  "name": "softreg-studio",
+  "version": "1.0.0",
+  "description": "在 Windows 本机整理、核对和导出软件著作权登记材料",
+  "author": "HanT1anZun",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "repository": "github:HanT1anZun/SoftReg-Studio",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test",
+    "runtime": "node scripts/prepare-runtime.mjs",
+    "package:win": "npm run build && npm run runtime && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
