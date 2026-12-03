@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="SoftReg Studio">
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#4338ca"/>
+  <polygon points="61,90 70,87 70,180 143,202 143,213 61,188" fill="#ada8ff"/>
+  <polygon points="79,69 88,66 88,163 162,186 162,197 79,172" fill="#d2cdff"/>
+  <polygon points="98,44 162,64 189,95 189,181 98,153" fill="#faf9f1"/>
+  <polygon points="161,64 189,95 161,87" fill="#c1bbf6"/>
+  <polygon points="112,60 119,62 119,145 112,143" fill="#6158d6"/>
+</svg>

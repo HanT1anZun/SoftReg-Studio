@@ -1,0 +1,24 @@
+# 验收样例与脚本
+
+本目录的四份 JSON 是 SoftReg Studio 的测试数据。业务稿依据开源项目的页面、视图和使用说明编写，登记身份、权利范围、日期与运行环境用于验证字段处理。测试材料不用于软著登记。源码按固定提交下载，保留其原许可证；仓库只保存复现步骤、模型稿和 QA 字段。
+
+使用 Windows x64、Python 3.10+、OfficeCLI 1.0.151 和已安装的 Microsoft Word。在仓库根目录执行。预先配置测试进程的 PATH，让应用能找到该版本 OfficeCLI。
+
+```powershell
+python -B qa/prepare_fixtures.py
+python -B qa/smoke-studio-engine.py short-flaskr --run smoke-01
+python -B qa/smoke-studio-engine.py long-datasette --run smoke-01
+$base = 'qa/.local/studio-projects/smoke-01'
+$long = (Get-ChildItem "$base/long-datasette/软件著作权申请资料/正式资料/*代码*.docx").FullName
+$short = (Get-ChildItem "$base/short-flaskr/软件著作权申请资料/正式资料/*代码*.docx").FullName
+./qa/measure-word-pages.ps1 -Document $long -ExpectedPages 30,30
+./qa/measure-word-pages.ps1 -Document $short -ExpectedPages 13
+```
+
+首次下载需联网。每次测试为 `--run` 指定新编号，分别生成可复查的项目副本和请求记录。短项目的 13 页是记录机上的实测值。其他电脑若计算出不同的真实页数，用 `--short-pages` 和新的运行编号复核。直接指定开发工作树入口可传 `--engine <路径>/engine/studio.py`。
+
+测试通过应用公开的材料接口打开项目、读取指定证据、保存模型稿和登记字段、选择完整源文件、跳过截图并完成五项确认。手册修改后会验证旧确认失效、导出被阻断，恢复草稿并确认后再导出。微软 Word 的独立核验脚本以只读方式打开生成的文件，记录实际进程、版本、哈希及原生页数。
+
+为短项目添加 `--check-wrong-page` 可额外验证录入错误页数时的导出阻断和上一次成功交付的文件哈希。
+
+上游脚本单独运行及 Windows 安装包的验收结果见 [发布验收记录](release-verification.md)。

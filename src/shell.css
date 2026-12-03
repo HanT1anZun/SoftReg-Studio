@@ -1,0 +1,6 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { font-family: Inter, "Microsoft YaHei UI", "Segoe UI", sans-serif; color: #172032; }
+button, input, select, textarea { font: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }

@@ -12,4 +12,6 @@ __pycache__/
 *.log
 *.tsbuildinfo
 .work/
+.runtime/
+artifacts/
 软件著作权申请资料/
