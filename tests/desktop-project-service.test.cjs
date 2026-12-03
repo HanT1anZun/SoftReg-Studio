@@ -77,6 +77,41 @@ test('queues serialize changes for their original project and invalidate stale e
   assert.equal(service.snapshot().path, await fs.realpath(b));
 });
 
+test('a moved project cannot silently redirect subsequent evidence requests', async t => {
+  const { a, b, userData } = await fixture(t);
+  const service = createProjectService({
+    userData, chooseProject: () => a, runEngine: async (_action, dir) => ({ path: dir })
+  });
+  await service.invoke('project.open');
+  await fs.rename(a, a + '-old');
+  await fs.symlink(b, a, process.platform === 'win32' ? 'junction' : 'dir');
+  await assert.rejects(service.evidence(service.snapshot()), /位置已改变/);
+  await assert.rejects(service.invoke('project.resume', { path: a }), /位置已改变/);
+});
+
+test('passes page density through update, refresh and resume and rejects invalid values before writing', async t => {
+  const { a, userData } = await fixture(t);
+  let codeLinesPerPage = 55;
+  const service = createProjectService({
+    userData, chooseProject: () => a,
+    runEngine: async (action, dir, payload) => {
+      if (action === 'material.update') codeLinesPerPage = payload.codeLinesPerPage;
+      return { path: dir, codeLinesPerPage };
+    }
+  });
+  const opened = await service.invoke('project.open');
+  assert.equal(opened.codeLinesPerPage, 55);
+  for (const density of [50, 56, 65]) {
+    const updated = await service.invoke('material.update', { codeLinesPerPage: density });
+    assert.equal(updated.codeLinesPerPage, density);
+    assert.equal((await service.invoke('material.load')).codeLinesPerPage, density);
+  }
+  for (const value of [49, 66, 55.5, '56', null]) {
+    await assert.rejects(service.invoke('material.update', { codeLinesPerPage: value }), /50 至 65/);
+  }
+  assert.equal((await service.invoke('project.resume', { path: opened.path })).codeLinesPerPage, 65);
+});
+
 test('screenshot imports only use native image selections and cancellation preserves the model', async t => {
   const { a, base, userData } = await fixture(t);
   const image = path.join(base, '1-页面.png');

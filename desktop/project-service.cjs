@@ -40,7 +40,11 @@ function checkProjectFile(file) {
 
 function checkMaterialPayload(action, payload) {
   if (action === 'material.update') {
-    checkKeys(payload, ['fields', 'manual', 'selectedFiles', 'business', 'screenshotMethod']);
+    checkKeys(payload, ['fields', 'manual', 'selectedFiles', 'business', 'screenshotMethod', 'codeLinesPerPage']);
+    if ('codeLinesPerPage' in payload && (!Number.isInteger(payload.codeLinesPerPage) ||
+        payload.codeLinesPerPage < 50 || payload.codeLinesPerPage > 65)) {
+      throw new Error('代码材料每页行数须为 50 至 65 之间的整数。');
+    }
     if ('fields' in payload) {
       checkObject(payload.fields);
       if (Object.values(payload.fields).some(value => typeof value !== 'string')) throw new Error('申请字段须为文本。');
@@ -159,7 +163,11 @@ function createProjectService({ userData, runEngine, chooseProject, chooseImages
 
   function inProject(project, operation) {
     const key = pathKey(project);
-    const result = (queues.get(key) || Promise.resolve()).then(operation);
+    const result = (queues.get(key) || Promise.resolve()).then(async () => {
+      const actual = await fs.realpath(project).catch(() => null);
+      if (!actual || pathKey(actual) !== key) throw new Error('项目目录的位置已改变，请重新选择。');
+      return operation();
+    });
     const tail = result.catch(() => {});
     queues.set(key, tail);
     void tail.then(() => { if (queues.get(key) === tail) queues.delete(key); });
