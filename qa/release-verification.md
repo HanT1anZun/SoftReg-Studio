@@ -89,6 +89,8 @@ Word 的逐页结果及成品 SHA-256 位于 `qa/.local/native-studio-56.json`�
 
 Windows 安装器与升级流程由仓库的 [Windows x64 installer 工作流](https://github.com/HanT1anZun/SoftReg-Studio/actions/workflows/windows.yml) 在独立 Windows 构建和安装机上执行；每个版本的结论可按其 Git 标签查看。
 
+首版候选在 GitHub 托管的全新 Windows Server 2022 x64 安装机上完成了实际验收：安装测试基线 0.0.1、写入模型设置、升级到 1.0.0、使用内置 Python 打开项目、卸载、重新安装并恢复配置。构建机和安装机分别运行，传输后的安装包在安装前重新核验 SHA-256。0.0.1 是升级测试夹具。[通过的构建与安装记录](https://github.com/HanT1anZun/SoftReg-Studio/actions/runs/47071738058)
+
 1. 从全新 Windows x64 VM 的快照开始，记录系统 Build、初始 PATH、Word/OfficeCLI 状态及安装包 SHA-256。使用普通 Windows 用户从真正的分发入口安装并启动。记录启动界面、依赖检测、安装位置与卸载结果。
 2. 在该版本应用内分别导入上述两个项目，核对打开项目、扫描进度、证据、用户补充信息、代码选择、截图设置与确认草稿。修改已确认的正文或选择，验证再次导出须重新确认，重启后可恢复项目。
 3. 无 OfficeCLI 的环境测试缺失提示与报告。准备好固定版本后从应用导出，记录版本、ZIP/正式资料内容、文件尺寸、散列、结构校验、预览及实际 Word 页数。短项目只应有全部代码，长项目只应有前后两卷且各 30 页。
