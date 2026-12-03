@@ -17,8 +17,14 @@ $short = (Get-ChildItem "$base/short-flaskr/软件著作权申请资料/正式�
 
 首次下载需联网。每次测试为 `--run` 指定新编号，分别生成可复查的项目副本和请求记录。短项目的 13 页是记录机上的实测值。其他电脑若计算出不同的真实页数，用 `--short-pages` 和新的运行编号复核。直接指定开发工作树入口可传 `--engine <路径>/engine/studio.py`。
 
+验收已打包的引擎时，把 `--engine` 指向安装目录中的 `resources/engine/studio.py`，并传入 `--worker-python <安装目录>/resources/python/python.exe`。日志同时记录解释器版本以及本轮全部 Python、PowerShell 引擎文件的 SHA-256。
+
 测试通过应用公开的材料接口打开项目、读取指定证据、保存模型稿和登记字段、选择完整源文件、跳过截图并完成五项确认。手册修改后会验证旧确认失效、导出被阻断，恢复草稿并确认后再导出。微软 Word 的独立核验脚本以只读方式打开生成的文件，记录实际进程、版本、哈希及原生页数。
 
 为短项目添加 `--check-wrong-page` 可额外验证录入错误页数时的导出阻断和上一次成功交付的文件哈希。
 
 上游脚本单独运行及 Windows 安装包的验收结果见 [发布验收记录](release-verification.md)。
+
+桌面交互验收运行 `node qa/desktop-e2e.cjs`，也可通过 `--exe` 指向发布版可执行文件。它在临时用户配置下打开中文路径项目，验证编辑恢复、模型连接、密钥保护、三个窗口宽度和导出拦截。
+
+自动截图的独立用例位于 `qa/auto-screenshot-smoke.py`。在测试进程的 PATH 中提供固定版本 Playwright CLI、安装 Chrome 和测试用 Pillow 后，可按 `--help` 指定材料引擎入口及工具路径。用例仅向本机回环地址提供两个测试页面，核对生成图片的内容、大小、顺序和预览。

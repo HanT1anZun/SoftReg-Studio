@@ -1,6 +1,6 @@
 'use strict';
 
-// node qa/desktop-e2e.cjs [--exe "C:\\path\\to\\SoftReg Studio.exe"]
+// node qa/desktop-e2e.cjs [--exe "C:\\path\\to\\SoftReg Studio.exe" [--candidate]]
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { once } = require('node:events');
@@ -12,10 +12,13 @@ const { _electron } = require('playwright-core');
 
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== '--exe')) throw new Error('请使用 --exe 指定已打包应用。');
+if (args.length && (args[0] !== '--exe' || !args[1] ||
+    !(args.length === 2 || (args.length === 3 && args[2] === '--candidate')))) {
+  throw new Error('请使用 --exe 指定已打包应用，可附加 --candidate 单独保存候选包验收。');
+}
 const executablePath = args.length ? path.resolve(args[1]) : require('electron');
 const mode = args.length ? 'packaged' : 'dev';
-const screenshots = path.join(__dirname, '.local', 'ui', mode);
+const screenshots = path.join(__dirname, '.local', 'ui', args[2] === '--candidate' ? 'candidate' : mode);
 const productName = '工序排程登记工作台';
 const providerName = '联调服务';
 const widths = [375, 1024, 1440];
@@ -137,6 +140,14 @@ async function run() {
         await click(page, '保存手册');
         await page.getByText('当前修改已保存。', { exact: true }).waitFor();
       } else if (name === '源代码材料') {
+        const density = page.getByRole('combobox', { name: '每页选材行数' });
+        assert.equal(await density.inputValue(), '56');
+        await density.selectOption('60');
+        await page.keyboard.press('Control+s');
+        await page.getByText('当前修改已保存。', { exact: true }).waitFor();
+        await click(page, '重新读取材料');
+        await page.getByText('已从项目目录重新读取材料。', { exact: true }).waitFor();
+        assert.equal(await density.inputValue(), '60');
         await page.getByRole('searchbox', { name: '筛选源文件' }).fill('planner');
         await page.getByText('planner.py', { exact: true }).first().waitFor();
       } else if (name === '登记申请表') {
@@ -183,6 +194,8 @@ async function run() {
     await page.getByRole('button', { name: /排程工具/ }).click();
     await heading(page, '基础信息');
     assert.equal(await page.getByLabel('软件全称', { exact: true }).inputValue(), productName);
+    await gotoView(page, '源代码材料');
+    assert.equal(await page.getByRole('combobox', { name: '每页选材行数' }).inputValue(), '60');
     await gotoView(page, '操作手册');
     assert.ok((await page.getByLabel('操作手册正文').inputValue()).includes('工单号'));
     await click(page, '模型设置');

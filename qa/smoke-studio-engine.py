@@ -12,7 +12,13 @@ from pathlib import Path
 from prepare_fixtures import CACHE, LONG_FILES, QA
 
 
-def smoke(case: str, engine: Path, expected_short_pages: str, run: str, check_wrong_page: bool) -> None:
+def engine_hashes(engine: Path) -> dict[str, str]:
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(engine.parent.iterdir()) if p.suffix.lower() in {".py", ".ps1"}}
+
+
+def smoke(case: str, engine: Path, worker_python: Path, expected_short_pages: str,
+          run: str, check_wrong_page: bool) -> None:
     project = CACHE / "studio-projects" / run / case
     source = CACHE / "projects" / case
     if project.exists():
@@ -33,7 +39,7 @@ def smoke(case: str, engine: Path, expected_short_pages: str, run: str, check_wr
     def rpc(action: str, payload=None, expect_error=False):
         data = json.dumps({"action": "material." + action, "project": str(project),
                            "payload": payload or {}}, ensure_ascii=False)
-        result = subprocess.run([sys.executable, "-B", str(engine)],
+        result = subprocess.run([str(worker_python), "-B", str(engine)],
                                 input=data.encode("utf-8"), capture_output=True, timeout=900, check=True)
         decoded = json.loads(result.stdout.decode("utf-8-sig"))
         record({"action": action, "stage": (payload or {}).get("stage"),
@@ -44,8 +50,10 @@ def smoke(case: str, engine: Path, expected_short_pages: str, run: str, check_wr
             raise RuntimeError(decoded["error"])
         return decoded.get("error") if expect_error else decoded.get("data")
 
-    record({"engine": str(engine), "modules": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                                                for p in sorted(engine.parent.glob("*.py"))}})
+    tested_modules = engine_hashes(engine)
+    version = subprocess.check_output([str(worker_python), "--version"], text=True).strip()
+    record({"engine": str(engine), "modules": tested_modules,
+            "workerPython": str(worker_python), "workerVersion": version})
     start = rpc("load")
     assert start["path"] == str(project)
     assert files and set(files).issubset({f["path"] for f in start["files"]})
@@ -90,6 +98,8 @@ def smoke(case: str, engine: Path, expected_short_pages: str, run: str, check_wr
         rpc("confirm", {"stage": "application-fields"})
         rpc("confirm", {"stage": "markdown"})
         record({"wrongPageCountRejected": True, "previousExportUnchanged": True})
+    if engine_hashes(engine) != tested_modules:
+        raise RuntimeError("The material engine changed during the smoke run. Repeat against the final revision.")
     print(json.dumps(export, ensure_ascii=False))
 
 
@@ -97,10 +107,12 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("case", choices=["short-flaskr", "long-datasette"])
     cli.add_argument("--engine", type=Path, default=QA.parent / "engine/studio.py")
+    cli.add_argument("--worker-python", type=Path, default=Path(sys.executable))
     cli.add_argument("--short-pages", default="13")
     cli.add_argument("--run", required=True)
     cli.add_argument("--check-wrong-page", action="store_true")
     args = cli.parse_args()
     if not args.run.isascii() or not args.run.replace("-", "").isalnum():
         cli.error("--run accepts ASCII letters, digits and hyphens")
-    smoke(args.case, args.engine.resolve(strict=True), args.short_pages, args.run, args.check_wrong_page)
+    smoke(args.case, args.engine.resolve(strict=True), args.worker_python.resolve(strict=True),
+          args.short_pages, args.run, args.check_wrong_page)
