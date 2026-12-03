@@ -124,6 +124,15 @@
 .sr-editor-outline li button { flex: none; font-size: 12px; }
 .sr-editor-outline li .sr-editor-chapter { flex: 1; min-width: 0; color: var(--ink); text-align: start; overflow-wrap: anywhere; font-size: 13px; }
 .sr-editor-code-bar { display: grid; gap: 12px; }
+.sr-code-recommendations { padding: 14px 19px; border-bottom: 1px solid var(--line); }
+.sr-code-recommendations h4 { margin: 0; font-size: 14px; }
+.sr-code-recommendations ul { margin: 8px 0 0; max-height: 18rem; overflow: auto; list-style: none; padding: 0; }
+.sr-code-recommendations li { display: flex; align-items: baseline; gap: 12px; padding: 8px 0; }
+.sr-code-recommendations li + li { border-top: 1px solid var(--line); }
+.sr-code-recommendations li > div { flex: 1; min-width: 0; }
+.sr-code-recommendations li button { flex: none; }
+.sr-code-recommendations code { font: 12px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
+.sr-code-recommendations p { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; font-size: 13px; }
 .sr-editor-density { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sr-editor-density select { width: 93px; }
 .sr-editor-filter input[type="search"] { flex: 1; }
