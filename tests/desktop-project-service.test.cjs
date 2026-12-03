@@ -82,11 +82,11 @@ test('a moved project cannot silently redirect subsequent evidence requests', as
   const service = createProjectService({
     userData, chooseProject: () => a, runEngine: async (_action, dir) => ({ path: dir })
   });
-  await service.invoke('project.open');
+  const opened = await service.invoke('project.open');
   await fs.rename(a, a + '-old');
   await fs.symlink(b, a, process.platform === 'win32' ? 'junction' : 'dir');
   await assert.rejects(service.evidence(service.snapshot()), /位置已改变/);
-  await assert.rejects(service.invoke('project.resume', { path: a }), /位置已改变/);
+  await assert.rejects(service.invoke('project.resume', { path: opened.path }), /位置已改变/);
 });
 
 test('passes page density through update, refresh and resume and rejects invalid values before writing', async t => {

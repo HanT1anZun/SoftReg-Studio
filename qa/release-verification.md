@@ -59,6 +59,28 @@ python -B qa/run-fixture-export.py long-datasette --formal-with-native-evidence 
 
 上游独立生成的两份手册末尾均出现了给操作员的 `STOP_FOR_USER`、`NEXT_ACTION` 指令。产品新建的两份手册已确认没有这两条指令，各有 3 处截图预留。产品导出的短、长前、长后三份代码分别有 716、1650 和 1650 个物理段落，全部与真实源码逐文件重建结果匹配。两份 TXT 各有 25 字段，5 份 Word 的页眉、动态页码及 5 张预览已核对，详情保存在 `qa/.local/studio-doc-audit.json`。导入已有上游手册须单独覆盖。
 
+### 默认 56 行的产品回归
+
+`integration-56` 两组用例使用新增的微软 Word 原生计页组件、OfficeCLI 逐段读回及产品默认的每页 56 行选材。两组完整导出均成功。短样例改填 14 页后再次导出，工作台提示实测为 13 页并阻止发布；逐文件复算 SHA-256，先前成功的交付物保持一致。
+
+| 正式 DOCX | 微软 Word 原生页数 | Word 每页可见行数 |
+| --- | ---: | --- |
+| Flaskr 全部代码 | 13 | 前 12 页各 56 行，末页 44 行 |
+| Datasette 前卷 | 30 | 每页 56 行 |
+| Datasette 后卷 | 30 | 每页 56 行 |
+| Flaskr 手册 | 4 | 33、35、29、10 |
+| Datasette 手册 | 4 | 33、38、30、14 |
+
+Word 的逐页结果及成品 SHA-256 位于 `qa/.local/native-studio-56.json`。两个项目的 RPC 记录位于 `qa/.local/integration-56-*-rpc.jsonl`。手册如按非末页至少 30 个可见行核对，Flaskr 第三页需补查排版。
+
+### 分发解释器与定版提交复验
+
+材料提交 `f4467b27f38c665d8e7193ad844411276a8fda12` 的引擎目录 Git tree 为 `3c2b6c1990ee6c282222a2430fa8d40993b1923b`。使用准备随 Windows 安装包分发的 CPython 3.12.10 完整重跑两个项目，两个测试进程记录的全部 9 个 Python/PowerShell 引擎文件 SHA-256 与对应提交的 Git 文件逐字节匹配，测试期间保持一致。
+
+独立微软 Word 复核的五份成品页数及逐页行数均与上表一致。两份正式报告均包含源码逐段比对结果和手册自然末页、图片、表格页面的复核提示。错误页数 14 再次被真实 13 页阻断，上一份交付物哈希保持一致。
+
+源码指纹详见 `qa/.local/material-f4467b2-source-proof.json`，成品指纹及每页行数详见 `qa/.local/native-materials-f4467b2.json`，请求记录为 `qa/.local/materials-f4467b2-*-rpc.jsonl`。
+
 ## 安装包和产品验收步骤
 
 1. 从全新 Windows x64 VM 的快照开始，记录系统 Build、初始 PATH、Word/OfficeCLI 状态及安装包 SHA-256。使用普通 Windows 用户从真正的分发入口安装并启动。记录启动界面、依赖检测、安装位置与卸载结果。

@@ -2,6 +2,10 @@
 
 SoftReg Studio 是面向 Windows 的软件著作权材料工作台。它从本机项目读取源码，帮助使用者核对登记字段、选择代码、编写操作手册并导出登记材料。模型由使用者自行配置。准备好的文件由使用者自行提交登记。
 
+![工作台中核对登记字段与 A4 实时预览的实际窗口](docs/images/workbench.png)
+
+[查看模型设置实机界面](docs/images/model-settings.png)
+
 ## 安装与使用
 
 1. 在 [GitHub Releases](https://github.com/HanT1anZun/SoftReg-Studio/releases) 选择对应版本的 Windows x64 安装包。下载后可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 与随版本发布的校验值核对。安装包使用当前 Windows 用户的权限。
@@ -16,7 +20,7 @@ SoftReg Studio 是面向 Windows 的软件著作权材料工作台。它从本�
 
 ## 从源码运行
 
-Windows x64 开发机需安装 Node.js 22.12+、npm、Git 和 Python 3.10+。在仓库根目录执行：
+Windows x64 开发机建议使用 Node.js 24 LTS、npm、Git 和 Python 3.10+。在仓库根目录执行：
 
 ```powershell
 npm ci
