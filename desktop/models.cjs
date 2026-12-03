@@ -132,6 +132,7 @@ const businessInstructions = [
   '仅根据这些资料写真实的用户、业务行为、可见控件和结果。只输出一个 JSON 对象。证据不足以确认事实时写明待用户确认；若无法形成有依据的完整稿，请返回 {"insufficient_evidence":true}。',
   '文本字段 software_name（有依据时填写）、product_positioning、industry（最多50字）、core_value、application_purpose（最多50字）、main_functions（500至1300个非空白字符，具体描述功能、输入、处理和结果）、technical_characteristics（最多100字）、software_technical_option、software_category。',
   'target_users、business_features、operation_flow 均为非空字符串数组。business_feature_details 是以每个 business_features 原文为键、以其业务说明为值的对象。',
+  'code_recommendations 是源码选材建议数组，每项形如 {"path":"本次发送的源码路径","reason":"该文件具体体现的业务功能或运行逻辑，以及建议选入的原因"}。阅读证据正文后优先推荐能说明真实用户操作、业务处理或数据流转的完整源码文件，每个文件列一次。path 必须逐字复制本次证据中的路径。如果只有说明文档或没有适合的源码，返回空数组。建议供用户逐项决定是否采用。',
   'manual_modules 是非空数组，每个真实页面或核心流程各写一个对象，完整字段为 title、purpose、usage、entry、visible_elements[]、operation_steps[]、validation_rules[]、feedback[]、screenshot、evidence[]。描述用户操作和结果，validation_rules 无明确规则时可留空数组。evidence 必须逐字引用本次证据 path，不能引用链接、未勾选文件、行号或自拟路径。',
   'manual_sections 可用 [] 或含 title、intent、paragraphs[] 的补充说明。system_requirements 非空数组，每项含 item、minimum、recommended。faq 非空数组，每项含 question、answer。glossary 非空数组，每项含 term、definition。'
 ].join('\n')
@@ -161,6 +162,15 @@ function objectList(value, field, keys) {
   return value.map(item => {
     if (!isRecord(item)) invalidField(field)
     return Object.fromEntries(keys.map(key => [key, requiredString(item[key], field + '.' + key)]))
+  })
+}
+
+function codeRecommendations(value = [], evidencePaths) {
+  if (!Array.isArray(value)) invalidField('code_recommendations')
+  return value.map(item => {
+    if (!isRecord(item)) invalidField('code_recommendations')
+    if (!evidencePaths.has(item.path)) fail('源码选材建议引用了本次未发送的路径，请重新分析。')
+    return { path: item.path, reason: requiredString(item.reason, 'code_recommendations.reason') }
   })
 }
 
@@ -215,6 +225,7 @@ function normalizeBusiness(content, evidence, apiKey) {
     target_users: stringList(model.target_users, 'target_users'),
     core_value: requiredString(model.core_value, 'core_value'),
     business_features: features, business_feature_details: details,
+    code_recommendations: codeRecommendations(model.code_recommendations, paths),
     operation_flow: stringList(model.operation_flow, 'operation_flow'),
     application_purpose: requiredString(model.application_purpose, 'application_purpose', 50),
     main_functions: functions,
