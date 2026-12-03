@@ -146,6 +146,66 @@ test('invalid evidence selections fail before a request is sent', async t => {
   }
 });
 
+test('code recommendations preserve approved source paths and their stated reasons', async t => {
+  const provider = await localProvider(t);
+  const source = {
+    path: 'src/returnLoan.ts',
+    text: "export function returnLoan(id: string) { return { id, status: '已归还' }; }",
+  };
+  provider.evidence.push(source);
+  const consent = await provider.review([selected.path, source.path]);
+  const draft = businessDraft();
+  const reason = '实现按借阅编号更新归还状态的操作。';
+  draft.code_recommendations = [{ path: source.path, reason, selected: true, user_confirmed: true }];
+  const result = await provider.analyze(draft, consent);
+  assert.deepEqual(result.code_recommendations, [{ path: source.path, reason }]);
+  const { body } = provider.requests.at(-1);
+  assert.ok(body.includes(source.text));
+  const system = JSON.parse(body).messages.find(message => message.role === 'system');
+  assert.match(system.content, /code_recommendations/);
+  assert.match(system.content, /path/);
+  assert.match(system.content, /reason/);
+});
+
+test('old drafts and explicit empty recommendations yield an empty list with only document evidence', async t => {
+  const provider = await localProvider(t);
+  const draft = businessDraft();
+  const old = await provider.analyze(draft);
+  assert.deepEqual(old.code_recommendations, []);
+  draft.code_recommendations = [];
+  const empty = await provider.analyze(draft);
+  assert.deepEqual(empty.code_recommendations, []);
+});
+
+test('code recommendations reject unapproved paths and malformed suggestions', async t => {
+  const provider = await localProvider(t);
+  const source = { path: 'src/returns.ts', text: "export const returnedStatus = '已归还';" };
+  provider.evidence.push(source);
+  const entry = { path: source.path, reason: '包含还书登记所用的状态。' };
+  const withSource = [selected.path, source.path];
+  const cases = [
+    ['existing source outside a document-only selection', [selected.path], [entry]],
+    ['invented source outside a document-only selection', [selected.path], [{ ...entry, path: 'src/invented.ts' }]],
+    ['differently spelled approved path', withSource, [{ ...entry, path: 'src/./returns.ts' }]],
+    ['empty reason', withSource, [{ ...entry, reason: '' }]],
+    ['whitespace-only reason', withSource, [{ ...entry, reason: ' \t ' }]],
+    ['missing reason', withSource, [{ path: source.path }]],
+    ['non-string reason', withSource, [{ ...entry, reason: 7 }]],
+    ['explicit null list', withSource, null],
+    ['object instead of a list', withSource, entry],
+    ['string instead of an entry', withSource, [source.path]],
+    ['missing path', withSource, [{ reason: entry.reason }]],
+  ];
+  for (const [label, paths, recommendations] of cases) {
+    await t.test(label, async () => {
+      const draft = businessDraft();
+      draft.code_recommendations = recommendations;
+      const consent = await provider.review(paths);
+      await assert.rejects(provider.analyze(draft, consent));
+    });
+  }
+});
+
 test('analysis requires the complete endpoint identity and hashes from evidence review', async t => {
   const provider = await localProvider(t);
   const incomplete = [
