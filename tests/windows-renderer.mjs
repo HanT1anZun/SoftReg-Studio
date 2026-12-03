@@ -8,8 +8,10 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const [executable, mode, fixtureId, project] = process.argv.slice(2);
-assert(executable && ['seed', 'upgrade', 'restore'].includes(mode) && fixtureId && project);
+const [executable, mode, fixtureId, selectedPath] = process.argv.slice(2);
+assert(executable && ['seed', 'upgrade', 'restore'].includes(mode) && fixtureId && selectedPath);
+// Windows runners may expose the temporary user's directory under its 8.3 alias.
+const project = await realpath(selectedPath);
 const resources = path.join(path.dirname(executable), 'resources');
 const providerName = `Packaging acceptance ${fixtureId}`;
 const env = { ...process.env };
