@@ -87,9 +87,14 @@ async function findRenderer(child, port) {
       const targets = await response.json();
       const renderer = targets.find(({ type, url }) => type === 'page' && url.startsWith('file:')
         && path.normalize(fileURLToPath(url)).toLowerCase() === expectedFile);
-      if (renderer) return renderer.webSocketDebuggerUrl;
+      // Chromium can announce the final URL before replacing the initial document.
+      // Probe the mounted app before issuing any IPC call that changes settings.
+      if (renderer && await evaluate(renderer.webSocketDebuggerUrl,
+        "document.readyState === 'complete' && typeof window.studio?.invoke === 'function' && !!document.querySelector('#root > *')")) {
+        return renderer.webSocketDebuggerUrl;
+      }
     } catch {
-      // The executable may still be starting its loopback inspection endpoint.
+      // The inspection endpoint and its final renderer context initialize separately.
     }
     await delay(200);
   }
@@ -125,10 +130,6 @@ async function evaluate(endpoint, expression) {
 
 // Serialized and evaluated inside the installed renderer, where only its public preload API is available.
 async function verifyWindow(mode, providerName) {
-  const deadline = Date.now() + 12000;
-  while (!document.body?.innerText.trim() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
   if (!document.body?.innerText.trim()) throw new Error('Packaged workbench is blank');
   const recent = await window.studio.invoke('project.recent');
   if (!Array.isArray(recent)) throw new Error('Project history did not return an array');
